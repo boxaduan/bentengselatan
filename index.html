@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1B5E20">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Kel. Benteng Selatan">
+    <meta name="apple-mobile-web-app-title" content="Kel. Benteng Selatan">
+    <title>Kel. Benteng Selatan</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231B5E20'/><text x='50' y='68' text-anchor='middle' font-size='50' fill='white'>🏛</text></svg>">
+
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    kel: {
+                        50:'#F0F7F0',100:'#DCF0DC',200:'#B8DDB8',300:'#81C784',
+                        400:'#4CAF50',500:'#388E3C',600:'#2E7D32',700:'#1B5E20',
+                        800:'#14451A',900:'#0F2417',950:'#0A1F10'
+                    },
+                    accent:'#D4A017'
+                },
+                fontFamily: {
+                    display:['"DM Serif Display"','serif'],
+                    body:['"Plus Jakarta Sans"','sans-serif']
+                }
+            }
+        }
+    }
+    </script>
+
+    <!-- PWA Manifest (inline via JS di bawah) -->
+
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        html,body{height:100%;overflow:hidden;background:#F0F7F0}
+        body{font-family:'Plus Jakarta Sans',sans-serif;color:#1f2937}
+
+        /* === APP SHELL === */
+        .app-bar{
+            position:fixed;top:0;left:0;right:0;height:56px;
+            background:#1B5E20;color:#fff;z-index:50;
+            display:flex;align-items:center;padding:0 16px;gap:12px;
+        }
+        .app-bar h1{font-size:1rem;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .app-bar .badge-count{
+            background:#D4A017;color:#1B5E20;font-size:.65rem;font-weight:800;
+            padding:2px 7px;border-radius:10px;
+        }
+
+        /* Safe area untuk notch */
+        .notch-pad{padding-top:env(safe-area-inset-top)}
+        .bottom-safe{padding-bottom:env(safe-area-inset-bottom)}
+
+        /* === PAGE CONTAINER === */
+        .page-wrap{
+            position:fixed;top:56px;left:0;right:0;bottom:64px;
+            overflow-y:auto;overflow-x:hidden;
+            -webkit-overflow-scrolling:touch;
+            scroll-behavior:smooth;
+        }
+        .page-wrap::-webkit-scrollbar{width:3px}
+        .page-wrap::-webkit-scrollbar-thumb{background:#B8DDB8;border-radius:3px}
+
+        /* === PAGES === */
+        .page{
+            display:none;min-height:100%;
+            animation:pageIn .3s ease;
+        }
+        .page.active{display:block}
+        @keyframes pageIn{
+            from{opacity:0;transform:translateY(12px)}
+            to{opacity:1;transform:translateY(0)}
+        }
+
+        /* === BOTTOM NAV === */
+        .bottom-nav{
+            position:fixed;bottom:0;left:0;right:0;height:64px;
+            background:#fff;border-top:1px solid #E5E7EB;
+            display:flex;z-index:50;
+        }
+        .nav-tab{
+            flex:1;display:flex;flex-direction:column;align-items:center;
+            justify-content:center;gap:3px;cursor:pointer;
+            color:#9CA3AF;transition:color .15s;
+            position:relative;
+        }
+        .nav-tab i{font-size:1.15rem}
+        .nav-tab span{font-size:.65rem;font-weight:600}
+        .nav-tab.active{color:#1B5E20}
+        .nav-tab.active::before{
+            content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+            width:32px;height:3px;background:#1B5E20;border-radius:0 0 3px 3px;
+        }
+
+        /* === RIPPLE === */
+        .ripple{position:relative;overflow:hidden}
+        .ripple::after{
+            content:'';position:absolute;inset:0;
+            background:radial-gradient(circle,rgba(27,94,32,.12) 10%,transparent 70%);
+            transform:scale(0);opacity:0;transition:transform .5s,opacity .4s;
+            pointer-events:none;
+        }
+        .ripple:active::after{transform:scale(2.5);opacity:1;transition:0s}
+
+        /* === CARDS === */
+        .card{
+            background:#fff;border-radius:16px;padding:20px;
+            box-shadow:0 1px 3px rgba(0,0,0,.05),0 4px 12px rgba(0,0,0,.03);
+            border:1px solid rgba(0,0,0,.04);
+        }
+        .card-sm{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.03)}
+
+        /* === INPUT === */
+        .inp{
+            width:100%;padding:14px 16px;border:2px solid #E5E7EB;border-radius:14px;
+            font-family:inherit;font-size:.95rem;outline:none;background:#fff;
+            transition:border-color .2s,box-shadow .2s;
+        }
+        .inp:focus{border-color:#388E3C;box-shadow:0 0 0 3px rgba(56,142,60,.1)}
+        .inp.err{border-color:#DC2626;box-shadow:0 0 0 3px rgba(220,38,38,.08)}
+
+        /* === BADGES === */
+        .b-ok{background:#DCFCE7;color:#166534}
+        .b-pros{background:#FEF3C7;color:#92400E}
+        .b-wait{background:#FEE2E2;color:#991B1B}
+
+        /* === TOAST === */
+        .toast{
+            position:fixed;bottom:80px;left:16px;right:16px;
+            padding:14px 20px;border-radius:14px;color:#fff;font-weight:600;
+            font-size:.9rem;z-index:100;text-align:center;
+            transform:translateY(100px);opacity:0;
+            transition:all .35s cubic-bezier(.4,0,.2,1);
+            box-shadow:0 8px 24px rgba(0,0,0,.2);
+        }
+        .toast.show{transform:translateY(0);opacity:1}
+        .toast-ok{background:#1B5E20}
+        .toast-err{background:#B91C1C}
+        .toast-info{background:#0F766E}
+
+        /* === BOTTOM SHEET === */
+        .sheet-overlay{
+            position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;
+            opacity:0;pointer-events:none;transition:opacity .25s;
+        }
+        .sheet-overlay.open{opacity:1;pointer-events:auto}
+        .sheet{
+            position:fixed;left:0;right:0;bottom:0;z-index:61;
+            background:#fff;border-radius:24px 24px 0 0;
+            transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+            max-height:85vh;overflow-y:auto;
+        }
+        .sheet.open{transform:translateY(0)}
+        .sheet-handle{width:36px;height:4px;background:#D1D5DB;border-radius:4px;margin:12px auto}
+
+        /* === FAB === */
+        .fab{
+            position:fixed;bottom:80px;right:20px;width:56px;height:56px;
+            background:#1B5E20;border-radius:16px;border:none;
+            color:#fff;font-size:1.3rem;z-index:40;cursor:pointer;
+            box-shadow:0 4px 16px rgba(27,94,32,.35);
+            display:flex;align-items:center;justify-content:center;
+            transition:transform .2s,box-shadow .2s;
+        }
+        .fab:active{transform:scale(.92)}
+
+        /* === TABLE === */
+        .dtbl{width:100%;border-collapse:collapse;font-size:.8rem}
+        .dtbl th{background:#1B5E20;color:#fff;padding:10px 12px;text-align:left;font-weight:600;white-space:nowrap}
+        .dtbl td{padding:9px 12px;border-bottom:1px solid #F3F4F6}
+        .dtbl th:first-child{border-radius:8px 0 0 0}
+        .dtbl th:last-child{border-radius:0 8px 0 0}
+
+        /* === DL ROW === */
+        .dl-row{
+            display:flex;align-items:center;gap:14px;padding:14px 16px;
+            background:#fff;border-radius:12px;border:1px solid #E5E7EB;
+            cursor:pointer;transition:border-color .15s;
+        }
+        .dl-row:active{border-color:#388E3C;background:#F9FAFB}
+
+        /* === NEWS IMG === */
+        .news-img{width:100%;height:160px;object-fit:cover}
+
+        /* === SPLASH === */
+        .splash{
+            position:fixed;inset:0;z-index:200;
+            background:linear-gradient(160deg,#0A1F10 0%,#1B5E20 60%,#2E7D32 100%);
+            display:flex;flex-direction:column;align-items:center;justify-content:center;
+            transition:opacity .5s,transform .5s;
+        }
+        .splash.hide{opacity:0;transform:scale(1.05);pointer-events:none}
+        .splash-icon{
+            width:80px;height:80px;border-radius:22px;
+            background:rgba(255,255,255,.12);backdrop-filter:blur(10px);
+            display:flex;align-items:center;justify-content:center;
+            font-size:2.2rem;margin-bottom:20px;
+            animation:splashPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes splashPulse{
+            0%,100%{transform:scale(1)}50%{transform:scale(1.06)}
+        }
+
+        /* === PULL INDICATOR === */
+        .pull-bar{
+            width:36px;height:4px;background:#D1D5DB;border-radius:4px;
+            margin:8px auto 4px;
+        }
+
+        /* === CHART WRAPPER === */
+        .chart-wrap{position:relative;width:100%;height:220px}
+
+        @media(prefers-reduced-motion:reduce){
+            .page{animation:none}
+            .splash-icon{animation:none}
+            *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ===================== SPLASH SCREEN ===================== -->
+<div class="splash" id="splash">
+    <div class="splash-icon">🏛</div>
+    <p style="color:rgba(255,255,255,.85);font-size:1.15rem;font-weight:700">Kelurahan Benteng Selatan</p>
+    <p style="color:rgba(255,255,255,.45);font-size:.78rem;margin-top:6px">Kec. Benteng, Kab. Selayar</p>
+</div>
+
+<!-- ===================== APP BAR ===================== -->
+<div class="app-bar notch-pad">
+    <i class="fas fa-landmark" style="font-size:1.1rem;opacity:.8"></i>
+    <h1 id="appBarTitle">Beranda</h1>
+    <span class="badge-count" id="appBarBadge" style="display:none">0</span>
+</div>
+
+<!-- ===================== PAGES ===================== -->
+<div class="page-wrap notch-pad" id="pageWrap">
+
+    <!-- ========== PAGE: BERANDA ========== -->
+    <div class="page active" id="pg-beranda">
+        <div style="background:linear-gradient(135deg,#1B5E20,#2E7D32,#388E3C);padding:24px 20px 32px;position:relative;overflow:hidden">
+            <div style="position:absolute;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.05);top:-60px;right:-40px"></div>
+            <div style="position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.04);bottom:-30px;left:20%"></div>
+            <p style="color:rgba(255,255,255,.6);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Kelurahan Benteng Selatan</p>
+            <h2 style="font-family:'DM Serif Display',serif;color:#fff;font-size:1.6rem;line-height:1.3;margin-bottom:10px">Melayani dengan Transparan dan Profesional</h2>
+            <p style="color:rgba(255,255,255,.7);font-size:.88rem;line-height:1.5">Portal resmi pelayanan digital untuk seluruh warga.</p>
+        </div>
+
+        <div style="padding:0 16px;margin-top:-20px;position:relative;z-index:2">
+            <!-- Sambutan -->
+            <div class="card" style="margin-bottom:16px">
+                <div style="display:flex;gap:14px;align-items:flex-start">
+                    <img src="https://picsum.photos/seed/lurah-benteng3/100/100.jpg" style="width:56px;height:56px;border-radius:14px;object-fit:cover;flex-shrink:0;border:2px solid #DCF0DC">
+                    <div style="flex:1;min-width:0">
+                        <p style="font-size:.68rem;color:#388E3C;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Sambutan Lurah</p>
+                        <p style="font-family:'DM Serif Display',serif;font-size:1.05rem;color:#1B5E20;margin:2px 0" id="lurahNamaApp"></p>
+                        <p style="font-size:.78rem;color:#9CA3AF" id="lurahJabApp"></p>
+                    </div>
+                </div>
+                <p style="font-size:.83rem;color:#6B7280;line-height:1.6;margin-top:12px" id="lurahSambApp"></p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px" id="statsGridApp"></div>
+
+            <!-- Berita -->
+            <div style="margin-bottom:16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                    <h3 style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:#1B5E20">Berita Terbaru</h3>
+                    <span style="font-size:.75rem;color:#388E3C;font-weight:600;cursor:pointer">Lihat Semua</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:12px" id="beritaListApp"></div>
+            </div>
+
+            <!-- Layanan Cepat -->
+            <div style="margin-bottom:24px">
+                <h3 style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:#1B5E20;margin-bottom:12px">Layanan Cepat</h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="layCepatApp"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== PAGE: LAYANAN ========== -->
+    <div class="page" id="pg-layanan">
+        <div style="padding:20px 16px">
+            <!-- Tabs -->
+            <div style="display:flex;gap:8px;margin-bottom:20px;background:#F3F4F6;border-radius:12px;padding:4px">
+                <button class="tabPill on" onclick="switchTabApp('form',this)" style="flex:1;padding:10px;border-radius:10px;font-weight:700;font-size:.85rem;border:none;cursor:pointer;transition:all .15s">Pengajuan Surat</button>
+                <button class="tabPill" onclick="switchTabApp('status',this)" style="flex:1;padding:10px;border-radius:10px;font-weight:700;font-size:.85rem;border:none;cursor:pointer;transition:all .15s">Cek Status</button>
+            </div>
+
+            <!-- Form -->
+            <div id="tabP-form">
+                <div class="card">
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+                        <div style="width:40px;height:40px;border-radius:12px;background:#1B5E20;display:flex;align-items:center;justify-content:center">
+                            <i class="fas fa-paper-plane" style="color:#fff;font-size:.9rem"></i>
+                        </div>
+                        <div>
+                            <p style="font-weight:700;color:#1B5E20;font-size:.95rem">Formulir Pengajuan</p>
+                            <p style="font-size:.72rem;color:#9CA3AF">Isi data dengan benar</p>
+                        </div>
+                    </div>
+                    <form id="formApp" onsubmit="return kirimApp(event)" novalidate>
+                        <div style="display:flex;flex-direction:column;gap:14px">
+                            <div>
+                                <label style="display:block;font-size:.82rem;font-weight:700;color:#374151;margin-bottom:6px">Jenis Layanan *</label>
+                                <select id="fA-layanan" class="inp" required><option value="">-- Pilih Jenis Surat --</option></select>
+                                <p class="err-msg" id="eA-layanan" style="display:none;font-size:.72rem;color:#DC2626;margin-top:4px">Pilih jenis layanan</p>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                                <div>
+                                    <label style="display:block;font-size:.82rem;font-weight:700;color:#374151;margin-bottom:6px">NIK *</label>
+                                    <input type="text" id="fA-nik" class="inp" placeholder="16 digit" maxlength="16" inputmode="numeric" required>
+                                    <p class="err-msg" id="eA-nik" style="display:none;font-size:.72rem;color:#DC2626;margin-top:4px">NIK 16 digit</p>
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:.82rem;font-weight:700;color:#374151;margin-bottom:6px">No. HP *</label>
+                                    <input type="tel" id="fA-hp" class="inp" placeholder="08xxx" inputmode="tel" required>
+                                    <p class="err-msg" id="eA-hp" style="display:none;font-size:.72rem;color:#DC2626;margin-top:4px">HP tidak valid</p>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:.82rem;font-weight:700;color:#374151;margin-bottom:6px">Nama Lengkap *</label>
+                                <input type="text" id="fA-nama" class="inp" placeholder="Sesuai KTP" required>
+                                <p class="err-msg" id="eA-nama" style="display:none;font-size:.72rem;color:#DC2626;margin-top:4px">Nama wajib diisi</p>
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:.82rem;font-weight:700;color:#374151;margin-bottom:6px">Alamat *</label>
+                                <textarea id="fA-alamat" class="inp" rows="2" placeholder="Alamat lengkap" required style="resize:none"></textarea>
+                                <p class="err-msg" id="eA-alamat" style="display:none;font-size:.72rem;color:#DC2626;margin-top:4px">Min. 10 karakter</p>
+                            </div>
+                            <div>
+                                <label style="display:block;font-size:.82rem;font-weight:700;color:#374151;margin-bottom:6px">Keterangan</label>
+                                <textarea id="fA-ket" class="inp" rows="2" placeholder="Opsional" style="resize:none"></textarea>
+                            </div>
+                        </div>
+                        <button type="submit" style="width:100%;margin-top:18px;padding:14px;background:#1B5E20;color:#fff;font-weight:700;font-size:.95rem;border:none;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(27,94,32,.25)">
+                            <i class="fas fa-paper-plane"></i> Kirim Pengajuan
+                        </button>
+                    </form>
+                </div>
+                <div style="display:flex;gap:10px;align-items:flex-start;padding:14px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;margin-top:12px">
+                    <i class="fas fa-info-circle" style="color:#D97706;margin-top:2px"></i>
+                    <p style="font-size:.8rem;color:#92400E;line-height:1.5">Setelah dikirim Anda menerima nomor tiket. Verifikasi 1-3 hari kerja.</p>
+                </div>
+            </div>
+
+            <!-- Cek Status -->
+            <div id="tabP-status" style="display:none">
+                <div class="card">
+                    <p style="font-weight:700;color:#1B5E20;margin-bottom:14px;font-size:.95rem">Cek Status Pengajuan</p>
+                    <div style="display:flex;gap:8px">
+                        <input type="text" id="inpTiketApp" class="inp" placeholder="No. tiket, cth: BTS-2024-001" style="flex:1">
+                        <button onclick="cekStatusApp()" style="width:52px;background:#1B5E20;color:#fff;border:none;border-radius:14px;font-size:1rem;cursor:pointer;flex-shrink:0">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                    <div id="statusResultApp" style="margin-top:16px;display:none"></div>
+                </div>
+                <p style="font-size:.78rem;color:#9CA3AF;margin-top:10px" id="demoTiketApp"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== PAGE: DATA ========== -->
+    <div class="page" id="pg-data">
+        <div style="padding:20px 16px">
+            <!-- Ringkasan -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px" id="pendudukRingApp"></div>
+
+            <!-- Chart Usia -->
+            <div class="card" style="margin-bottom:14px">
+                <p style="font-weight:700;color:#1B5E20;font-size:.9rem;margin-bottom:14px">Distribusi Usia</p>
+                <div class="chart-wrap"><canvas id="chartUsiaApp"></canvas></div>
+            </div>
+
+            <!-- Chart Gender -->
+            <div class="card" style="margin-bottom:14px">
+                <p style="font-weight:700;color:#1B5E20;font-size:.9rem;margin-bottom:14px">Jenis Kelamin</p>
+                <div class="chart-wrap"><canvas id="chartGenderApp"></canvas></div>
+            </div>
+
+            <!-- Tabel RW -->
+            <div class="card" style="padding:0;overflow:hidden;margin-bottom:24px">
+                <div style="padding:14px 16px;border-bottom:1px solid #F3F4F6">
+                    <p style="font-weight:700;color:#1B5E20;font-size:.9rem">Data per RW</p>
+                </div>
+                <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+                    <table class="dtbl">
+                        <thead><tr><th>RW</th><th>RT</th><th>L</th><th>P</th><th>Total</th><th>KK</th></tr></thead>
+                        <tbody id="tabelRWApp"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== PAGE: POTENSI ========== -->
+    <div class="page" id="pg-potensi">
+        <div style="padding:20px 16px">
+            <p style="font-size:.85rem;color:#6B7280;margin-bottom:16px;line-height:1.5" id="potensiSubApp"></p>
+            <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:20px" id="potensiListApp"></div>
+
+            <!-- Tabel -->
+            <div class="card" style="padding:0;overflow:hidden;margin-bottom:24px">
+                <div style="padding:14px 16px;border-bottom:1px solid #F3F4F6">
+                    <p style="font-weight:700;color:#1B5E20;font-size:.9rem">Ringkasan Potensi</p>
+                </div>
+                <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+                    <table class="dtbl">
+                        <thead><tr><th>Sektor</th><th>Unit</th><th>TK</th><th>Tren</th></tr></thead>
+                        <tbody id="tabelPotApp"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== PAGE: LAINNYA ========== -->
+    <div class="page" id="pg-lainnya">
+        <div style="padding:20px 16px">
+            <!-- Profil -->
+            <div class="card" style="margin-bottom:14px">
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+                    <div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#1B5E20,#388E3C);display:flex;align-items:center;justify-content:center">
+                        <i class="fas fa-landmark" style="color:#fff"></i>
+                    </div>
+                    <div>
+                        <p style="font-weight:800;color:#1B5E20" id="profilNama"></p>
+                        <p style="font-size:.78rem;color:#9CA3AF" id="profilSub"></p>
+                    </div>
+                </div>
+                <p style="font-size:.85rem;color:#4B5563;line-height:1.6" id="profilAlamat"></p>
+            </div>
+
+            <!-- Kontak -->
+            <div class="card" style="margin-bottom:14px">
+                <p style="font-weight:700;color:#1B5E20;font-size:.95rem;margin-bottom:14px"><i class="fas fa-phone-alt" style="margin-right:8px;opacity:.6"></i>Kontak</p>
+                <div style="display:flex;flex-direction:column;gap:12px" id="kontakListApp"></div>
+            </div>
+
+            <!-- Download -->
+            <div style="margin-bottom:14px">
+                <p style="font-weight:700;color:#1B5E20;font-size:.95rem;margin-bottom:12px"><i class="fas fa-download" style="margin-right:8px;opacity:.6"></i>Download Dokumen</p>
+                <div style="display:flex;flex-direction:column;gap:8px" id="dlListApp"></div>
+            </div>
+
+            <!-- Sosmed -->
+            <div class="card" style="margin-bottom:14px">
+                <p style="font-weight:700;color:#1B5E20;font-size:.95rem;margin-bottom:14px"><i class="fas fa-share-alt" style="margin-right:8px;opacity:.6"></i>Media Sosial</p>
+                <div style="display:flex;gap:10px" id="sosmedBtns"></div>
+            </div>
+
+            <!-- Footer -->
+            <div style="text-align:center;padding:20px 0;font-size:.72rem;color:#9CA3AF">
+                <p id="footTextApp"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== BOTTOM NAV ===================== -->
+<nav class="bottom-nav bottom-safe" aria-label="Menu utama">
+    <div class="nav-tab active" onclick="goTo('beranda')" data-tab="beranda">
+        <i class="fas fa-home"></i><span>Beranda</span>
+    </div>
+    <div class="nav-tab" onclick="goTo('layanan')" data-tab="layanan">
+        <i class="fas fa-file-alt"></i><span>Layanan</span>
+    </div>
+    <div class="nav-tab" onclick="goTo('data')" data-tab="data">
+        <i class="fas fa-chart-pie"></i><span>Data</span>
+    </div>
+    <div class="nav-tab" onclick="goTo('potensi')" data-tab="potensi">
+        <i class="fas fa-map-marked-alt"></i><span>Potensi</span>
+    </div>
+    <div class="nav-tab" onclick="goTo('lainnya')" data-tab="lainnya">
+        <i class="fas fa-ellipsis-h"></i><span>Lainnya</span>
+    </div>
+</nav>
+
+<!-- ===================== FAB (WhatsApp) ===================== -->
+<button class="fab" id="fabWA" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></button>
+
+<!-- ===================== BOTTOM SHEET (detail berita) ===================== -->
+<div class="sheet-overlay" id="sheetOverlay" onclick="closeSheet()"></div>
+<div class="sheet bottom-safe" id="sheetBody">
+    <div class="sheet-handle"></div>
+    <div style="padding:0 20px 24px" id="sheetContent"></div>
+</div>
+
+<!-- ===================== TOAST ===================== -->
+<div class="toast" id="toastApp"></div>
+
+
+<script>
+/* =============================================================
+   CONFIG — EDIT SEMUA DATA DI SINI
+============================================================= */
+const C = {
+    nama:'Kelurahan Benteng Selatan',
+    kec:'Kec. Benteng',
+    kab:'Kab. Kepulauan Selayar',
+    prov:'Sulawesi Selatan',
+    alamat:'Jl. Pengayoman No. 15, RT 02/RW 03, Kelurahan Benteng Selatan, Kecamatan Benteng, Kabupaten Kepulauan Selayar, Sulawesi Selatan 92812.',
+
+    kontak:{
+        telp:'(0411) 873-210', fax:'(0411) 873-211',
+        email:'sekretariat@bentengselatan.id',
+        jam:'Senin - Jumat, 08:00 - 15:00 WITA',
+        wa:'6281341679938',
+        ig:'#', fb:'#', yt:'#'
+    },
+
+    lurah:{
+        nama:'Ahmad Munir, S.PWK', jab:'Lurah Benteng Selatan',
+        foto:'https://picsum.photos/seed/lurah-benteng3/100/100.jpg',
+        sambutan:'Assalamualaikum Warahmatullahi Wabarakatuh. Selamat datang di portal resmi Kelurahan Benteng Selatan. Kami berkomitmen memberikan pelayanan prima yang cepat, transparan, dan akuntabel.'
+    },
+
+    stats:[
+        {icon:'fas fa-users',l:'Jiwa',v:6088,c:'#1B5E20',bg:'#F0F7F0'},
+        {icon:'fas fa-house-user',l:'KK',v:2018,c:'#D97706',bg:'#FFFBEB'},
+        {icon:'fas fa-map',l:'RW',v:11,c:'#2563EB',bg:'#EFF6FF'},
+        {icon:'fas fa-file-signature',l:'Surat/Bln',v:312,c:'#E11D48',bg:'#FFF1F2'},
+    ],
+
+    berita:[
+        {tgl:'18 Des 2024',judul:'Gotong Royong Bersih Pantai TPI',desc:'Warga menggelar gotong royong membersihkan kawasan Pantai TPI dalam rangka menjaga kebersihan lingkungan.',img:'https://picsum.photos/seed/benteng-gotong3/600/360.jpg'},
+        {tgl:'10 Des 2024',judul:'Musrenbang Kelurahan 2025',desc:'Musyawarah perencanaan pembangunan telah dilaksanakan di Aula Kantor Lurah dengan 52 usulan dari warga.',img:'https://picsum.photos/seed/benteng-musren3/600/360.jpg'},
+        {tgl:'3 Des 2024',judul:'Posyandu Balita Bulan Desember',desc:'Kegiatan Posyandu berjalan lancar dengan pelayanan imunisasi, penimbangan, dan penyuluhan gizi.',img:'https://picsum.photos/seed/benteng-posyandu3/600/360.jpg'},
+    ],
+
+    layananCepat:[
+        {icon:'fas fa-home',judul:'SK Domisili',g:'from-kel-400 to-kel-600'},
+        {icon:'fas fa-store',judul:'SK Usaha',g:'from-accent to-yellow-500'},
+        {icon:'fas fa-hand-holding-heart',judul:'SKTM',g:'from-blue-500 to-blue-600'},
+        {icon:'fas fa-ring',judul:'SK Nikah',g:'from-rose-400 to-rose-500'},
+    ],
+
+    jenisSurat:['SK Domisili','SK Usaha','SKTM','SK Pengantar Nikah'],
+
+    tracking:[
+        {id:'BTS-2024-001',nama:'Abdul Rahim',layanan:'SK Domisili',status:'Selesai',tgl:'10 Des 2024',cat:'Surat siap diambil di kantor kelurahan.'},
+        {id:'BTS-2024-002',nama:'Nurhaliza',layanan:'SK Usaha',status:'Diproses',tgl:'12 Des 2024',cat:'Sedang diverifikasi oleh staf.'},
+        {id:'BTS-2024-003',nama:'Muh. Farhan',layanan:'SKTM',status:'Menunggu',tgl:'14 Des 2024',cat:'Menunggu kelengkapan berkas.'},
+        {id:'BTS-2024-004',nama:'Sitti Aisyah',layanan:'SK Nikah',status:'Selesai',tgl:'08 Des 2024',cat:'Surat telah diambil pemohon.'},
+    ],
+
+    penduduk:{
+        total:15832,l:8014,p:7818,kk:4018,
+        usia:{labels:['0-14','15-24','25-44','45-64','65+'],values:[3166,2847,5125,3349,1345]},
+        rw:[
+            {rw:'01',rt:6,l:756,p:738},{rw:'02',rt:7,l:823,p:801},{rw:'03',rt:5,l:634,p:618},
+            {rw:'04',rt:6,l:789,p:767},{rw:'05',rt:5,l:601,p:587},{rw:'06',rt:7,l:845,p:821},
+            {rw:'07',rt:5,l:712,p:695},{rw:'08',rt:6,l:834,p:812},{rw:'09',rt:5,l:598,p:582},
+            {rw:'10',rt:6,l:768,p:746},{rw:'11',rt:5,l:654,p:651},
+        ]
+    },
+
+    potensi:[
+        {judul:'UMKM',icon:'fas fa-store',ic:'bg-kel-600',img:'https://picsum.photos/seed/benteng-umkm3/600/280.jpg',desc:'203 unit UMKM aktif meliputi kuliner, batik, fashion, dan jasa.',angka:[{v:'203',l:'Unit'},{v:'486',l:'TK'}]},
+        {judul:'Perikanan',icon:'fas fa-fish',ic:'bg-sky-600',img:'https://picsum.photos/seed/benteng-laut3/600/280.jpg',desc:'34 nelayan aktif dan 12 kelompok pembudidaya rumput laut.',angka:[{v:'34',l:'Nelayan'},{v:'12',l:'Kelompok'}]},
+        {judul:'Wisata & Kuliner',icon:'fas fa-camera',ic:'bg-amber-600',img:'https://picsum.photos/seed/benteng-selayar3/600/280.jpg',desc:'Destinasi Pantai, Pelabuhan Benteng, dan zona kuliner malam.',angka:[{v:'5+',l:'Wisata'},{v:'4.5rb',l:'Pengunjung/bln'}]},
+        {judul:'Perdagangan',icon:'fas fa-shopping-bag',ic:'bg-violet-600',img:'https://picsum.photos/seed/benteng-pasar3/600/280.jpg',desc:'78 kios di Pasar Benteng Selatan dan area komersial sepanjang jalan utama.',angka:[{v:'78',l:'Kios'},{v:'45',l:'Jasa'}]},
+    ],
+    potensiTabel:[
+        {s:'Kuliner Selayar',u:'77',tk:'185',t:'Naik 18%',tc:'b-ok'},
+        {s:'Fashion',u:'51',tk:'122',t:'Naik 10%',tc:'b-ok'},
+        {s:'Batik',u:'30',tk:'72',t:'Stabil',tc:'b-pros'},
+        {s:'Jasa Keuangan',u:'45',tk:'107',t:'Naik 7%',tc:'b-ok'},
+        {s:'Perikanan',u:'46',tk:'134',t:'Naik 22%',tc:'b-ok'},
+        {s:'Wisata',u:'120',tk:'360',t:'Naik 25%',tc:'b-ok'},
+        {s:'Pasar',u:'78',tk:'156',t:'Stabil',tc:'b-pros'},
+    ],
+
+    downloads:[
+        {nama:'Formulir SK Domisili',uk:'PDF 245 KB'},
+        {nama:'Formulir SK Usaha',uk:'PDF 312 KB'},
+        {nama:'Formulir SKTM',uk:'PDF 198 KB'},
+        {nama:'Formulir SK Pengantar Nikah',uk:'PDF 267 KB'},
+        {nama:'Profil Kelurahan 2024',uk:'PDF 2.4 MB'},
+        {nama:'Laporan Kinerja Q4 2024',uk:'PDF 1.8 MB'},
+    ],
+};
+
+/* =============================================================
+   UTILITAS
+============================================================= */
+const fmt=n=>n.toLocaleString('id-ID');
+let _tt;
+function toast(m,t){
+    const e=document.getElementById('toastApp');
+    clearTimeout(_tt);
+    e.className='toast toast-'+t;
+    e.textContent=m;
+    void e.offsetWidth;e.classList.add('show');
+    _tt=setTimeout(()=>e.classList.remove('show'),3500);
+}
+
+/* =============================================================
+   NAVIGASI
+============================================================= */
+const titles={beranda:'Beranda',layanan:'Layanan',data:'Data Kependudukan',potensi:'Potensi Wilayah',lainnya:'Lainnya'};
+
+function goTo(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('pg-'+id).classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===id));
+    document.getElementById('appBarTitle').textContent=titles[id]||'';
+    document.getElementById('pageWrap').scrollTop=0;
+
+    // Inisialisasi chart hanya saat tab Data pertama kali dibuka
+    if(id==='data'&&!window._chartDone){initChartsApp();window._chartDone=true}
+}
+
+// Tab pills styling
+function switchTabApp(tab,btn){
+    document.getElementById('tabP-form').style.display=tab==='form'?'block':'none';
+    document.getElementById('tabP-status').style.display=tab==='status'?'block':'none';
+    btn.parentElement.querySelectorAll('.tabPill').forEach(b=>{
+        b.classList.remove('on');
+        b.style.background='transparent';b.style.color='#6B7280';
+    });
+    btn.classList.add('on');
+    btn.style.background='#1B5E20';btn.style.color='#fff';
+}
+
+/* =============================================================
+   BOTTOM SHEET
+============================================================= */
+function openSheet(html){
+    document.getElementById('sheetContent').innerHTML=html;
+    document.getElementById('sheetOverlay').classList.add('open');
+    document.getElementById('sheetBody').classList.add('open');
+}
+function closeSheet(){
+    document.getElementById('sheetOverlay').classList.remove('open');
+    document.getElementById('sheetBody').classList.remove('open');
+}
+
+/* =============================================================
+   BUILD APP
+============================================================= */
+function buildApp(){
+    // Lurah
+    document.getElementById('lurahNamaApp').textContent=C.lurah.nama;
+    document.getElementById('lurahJabApp').textContent=C.lurah.jab;
+    document.getElementById('lurahSambApp').textContent=C.lurah.sambutan;
+
+    // Stats
+    document.getElementById('statsGridApp').innerHTML=C.stats.map(s=>`
+        <div class="card" style="text-align:center;padding:16px">
+            <div style="width:36px;height:36px;border-radius:10px;background:${s.bg};display:flex;align-items:center;justify-content:center;margin:0 auto 8px">
+                <i class="${s.icon}" style="color:${s.c};font-size:.9rem"></i>
+            </div>
+            <p style="font-size:1.4rem;font-weight:800;color:#1B5E20" data-ctr="${s.v}">0</p>
+            <p style="font-size:.75rem;color:#6B7280">${s.l}</p>
+        </div>`).join('');
+
+    // Berita (horizontal card)
+    document.getElementById('beritaListApp').innerHTML=C.berita.map(b=>`
+        <div class="card-sm ripple" style="display:flex;gap:12px;cursor:pointer;overflow:hidden;padding:0" onclick='openSheet(\`
+            <img src="${b.img}" style="width:100%;height:200px;object-fit:cover;border-radius:12px;margin-bottom:14px">
+            <p style="font-size:.75rem;color:#388E3C;font-weight:600;margin-bottom:6px">${b.tgl}</p>
+            <h3 style="font-family:DM Serif Display,serif;font-size:1.2rem;color:#1B5E20;margin-bottom:10px">${b.judul}</h3>
+            <p style="font-size:.9rem;color:#4B5563;line-height:1.7">${b.desc}</p>
+        \`)'>
+            <img src="${b.img}" style="width:100px;height:100px;object-fit:cover;flex-shrink:0;border-radius:12px 0 0 12px">
+            <div style="padding:12px 12px 12px 0;flex:1;min-width:0">
+                <p style="font-size:.68rem;color:#388E3C;font-weight:600">${b.tgl}</p>
+                <p style="font-size:.85rem;font-weight:700;color:#1B5E20;margin:4px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${b.judul}</p>
+                <p style="font-size:.75rem;color:#9CA3AF;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">${b.desc}</p>
+            </div>
+        </div>`).join('');
+
+    // Layanan Cepat
+    document.getElementById('layCepatApp').innerHTML=C.layananCepat.map(l=>`
+        <div class="card ripple" style="text-align:center;padding:16px;cursor:pointer" onclick="goTo('layanan')">
+            <div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,${l.g.includes('kel')?'#4CAF50,#2E7D32':l.g.includes('accent')?'#D4A017,#B8890F':l.g.includes('blue')?'#3B82F6,#2563EB':'#F43F5E,#E11D48'});display:flex;align-items:center;justify-content:center;margin:0 auto 8px">
+                <i class="${l.icon}" style="color:#fff;font-size:1rem"></i>
+            </div>
+            <p style="font-size:.82rem;font-weight:700;color:#1B5E20">${l.judul}</p>
+        </div>`).join('');
+
+    // Dropdown jenis surat
+    const sel=document.getElementById('fA-layanan');
+    C.jenisSurat.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;sel.appendChild(o)});
+
+    // Demo tiket
+    document.getElementById('demoTiketApp').innerHTML='Demo: '+C.tracking.map(t=>t.id).join(', ');
+
+    // Penduduk ringkasan
+    const pd=C.penduduk;
+    document.getElementById('pendudukRingApp').innerHTML=[
+        {v:pd.total,l:'Total',c:'#1B5E20'},{v:pd.l,l:'Laki-laki',c:'#2563EB'},
+        {v:pd.p,l:'Perempuan',c:'#E11D48'},{v:pd.kk,l:'KK',c:'#D97706'}
+    ].map(r=>`
+        <div class="card" style="text-align:center;padding:14px">
+            <p style="font-size:1.3rem;font-weight:800;color:${r.c}" data-ctr="${r.v}">0</p>
+            <p style="font-size:.72rem;color:#6B7280">${r.l}</p>
+        </div>`).join('');
+
+    // Tabel RW
+    document.getElementById('tabelRWApp').innerHTML=pd.rw.map(r=>{
+        const t=r.l+r.p,kk=Math.round(t/3.94);
+        return `<tr><td>RW ${r.rw}</td><td>${r.rt}</td><td>${fmt(r.l)}</td><td>${fmt(r.p)}</td><td>${fmt(t)}</td><td>${fmt(kk)}</td></tr>`;
+    }).join('');
+
+    // Potensi
+    document.getElementById('potensiSubApp').textContent='Potensi ekonomi, wisata, dan SDA '+C.nama;
+    document.getElementById('potensiListApp').innerHTML=C.potensi.map(p=>`
+        <div class="card ripple" style="overflow:hidden;padding:0" onclick='openSheet(\`
+            <img src="${p.img}" style="width:100%;height:200px;object-fit:cover;border-radius:12px;margin-bottom:14px">
+            <h3 style="font-family:DM Serif Display,serif;font-size:1.2rem;color:#1B5E20;margin-bottom:10px">${p.judul}</h3>
+            <p style="font-size:.9rem;color:#4B5563;line-height:1.7;margin-bottom:14px">${p.desc}</p>
+            <div style="display:flex;gap:16px;font-size:.85rem">
+                ${p.angka.map(a=>\`<div><span style="font-weight:800;color:#1B5E20">\${a.v}</span> <span style="color:#9CA3AF">\${a.l}</span></div>\`).join('')}
+            </div>
+        \`)'>
+            <img src="${p.img}" style="width:100%;height:140px;object-fit:cover">
+            <div style="padding:14px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                    <div style="width:30px;height:30px;border-radius:8px;${p.ic};display:flex;align-items:center;justify-content:center">
+                        <i class="${p.icon}" style="color:#fff;font-size:.75rem"></i>
+                    </div>
+                    <p style="font-weight:700;color:#1B5E20;font-size:.9rem">${p.judul}</p>
+                </div>
+                <p style="font-size:.8rem;color:#6B7280;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${p.desc}</p>
+                <div style="display:flex;gap:14px;margin-top:10px;font-size:.8rem">
+                    ${p.angka.map(a=>`<span><b style="color:#1B5E20">${a.v}</b> <span style="color:#9CA3AF">${a.l}</span></span>`).join('')}
+                </div>
+            </div>
+        </div>`).join('');
+
+    // Tabel potensi
+    document.getElementById('tabelPotApp').innerHTML=C.potensiTabel.map(r=>`
+        <tr><td>${r.s}</td><td>${r.u}</td><td>${r.tk}</td>
+        <td><span style="display:inline-block;padding:3px 10px;border-radius:10px;font-size:.7rem;font-weight:600" class="${r.tc}">${r.t}</span></td></tr>
+    `).join('');
+
+    // Lainnya: Profil
+    document.getElementById('profilNama').textContent=C.nama;
+    document.getElementById('profilSub').textContent=C.kec+', '+C.kab;
+    document.getElementById('profilAlamat').textContent=C.alamat;
+
+    // Kontak
+    document.getElementById('kontakListApp').innerHTML=[
+        {i:'fas fa-phone',l:'Telepon',v:C.kontak.telp},
+        {i:'fas fa-fax',l:'Fax',v:C.kontak.fax},
+        {i:'fas fa-envelope',l:'Email',v:C.kontak.email},
+        {i:'fas fa-clock',l:'Jam Kerja',v:C.kontak.jam},
+    ].map(k=>`
+        <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:36px;height:36px;border-radius:10px;background:#F0F7F0;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <i class="${k.i}" style="color:#388E3C;font-size:.8rem"></i>
+            </div>
+            <div><p style="font-size:.72rem;color:#9CA3AF">${k.l}</p><p style="font-size:.88rem;font-weight:600;color:#1F2937">${k.v}</p></div>
+        </div>`).join('');
+
+    // Download
+    document.getElementById('dlListApp').innerHTML=C.downloads.map(d=>`
+        <div class="dl-row" onclick="dlFile('${d.nama}')">
+            <div style="width:38px;height:38px;border-radius:10px;background:#FEE2E2;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <i class="fas fa-file-pdf" style="color:#DC2626;font-size:.85rem"></i>
+            </div>
+            <div style="flex:1;min-width:0"><p style="font-size:.85rem;font-weight:600;color:#1F2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.nama}</p><p style="font-size:.72rem;color:#9CA3AF">${d.uk}</p></div>
+            <i class="fas fa-chevron-right" style="color:#D1D5DB;font-size:.75rem"></i>
+        </div>`).join('');
+
+    // Sosmed
+    document.getElementById('sosmedBtns').innerHTML=[
+        {i:'fab fa-instagram',u:C.kontak.ig,c:'#E4405F'},
+        {i:'fab fa-facebook-f',u:C.kontak.fb,c:'#1877F2'},
+        {i:'fab fa-youtube',u:C.kontak.yt,c:'#FF0000'},
+        {i:'fab fa-whatsapp',u:'https://wa.me/'+C.kontak.wa,c:'#25D366'},
+    ].map(s=>`<a href="${s.u}" target="_blank" style="width:44px;height:44px;border-radius:12px;background:${s.c}15;display:flex;align-items:center;justify-content:center;color:${s.c};font-size:1.1rem;text-decoration:none"><i class="${s.i}"></i></a>`).join('');
+
+    // Footer
+    document.getElementById('footTextApp').textContent='\u00A9 2025 '+C.nama+'. Hak cipta dilindungi.';
+
+    // WA FAB
+    document.getElementById('fabWA').onclick=()=>window.open('https://wa.me/'+C.kontak.wa+'?text=Halo+'+encodeURIComponent(C.nama),'_blank');
+
+    // Init tab pill style
+    document.querySelectorAll('.tabPill').forEach(b=>{
+        if(b.classList.contains('on')){b.style.background='#1B5E20';b.style.color='#fff'}
+        else{b.style.background='transparent';b.style.color='#6B7280'}
+    });
+
+    // Counter observer
+    const obs=new IntersectionObserver(entries=>{
+        entries.forEach(e=>{if(e.isIntersecting){animCtr(e.target);obs.unobserve(e.target)}});
+    },{threshold:.3});
+    document.querySelectorAll('[data-ctr]').forEach(el=>obs.observe(el));
+}
+
+function animCtr(el){
+    const tgt=parseInt(el.dataset.ctr),dur=1500,st=performance.now();
+    function step(now){
+        const p=Math.min((now-st)/dur,1),ease=1-Math.pow(1-p,3);
+        el.textContent=fmt(Math.round(ease*tgt));
+        if(p<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+}
+
+/* =============================================================
+   CHARTS
+============================================================= */
+function initChartsApp(){
+    const pd=C.penduduk;
+    const greens=['#0F2417','#14451A','#1B5E20','#2E7D32','#388E3C'];
+
+    new Chart(document.getElementById('chartUsiaApp'),{
+        type:'bar',
+        data:{labels:pd.usia.labels,datasets:[{data:pd.usia.values,backgroundColor:greens,borderRadius:6,borderSkipped:false,barThickness:28}]},
+        options:{
+            responsive:true,maintainAspectRatio:false,
+            plugins:{legend:{display:false},tooltip:{backgroundColor:'#1B5E20',cornerRadius:8,padding:10,bodyFont:{family:'Plus Jakarta Sans'},callbacks:{label:c=>fmt(c.parsed.y)+' jiwa'}}},
+            scales:{y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:10},callback:v=>v>=1000?(v/1000)+'k':v}},x:{grid:{display:false},ticks:{font:{size:10}}}}
+        }
+    });
+
+    new Chart(document.getElementById('chartGenderApp'),{
+        type:'doughnut',
+        data:{labels:['Laki-laki','Perempuan'],datasets:[{data:[pd.l,pd.p],backgroundColor:['#2563EB','#E11D48'],borderWidth:0,spacing:3,borderRadius:5}]},
+        options:{
+            responsive:true,maintainAspectRatio:false,cutout:'65%',
+            plugins:{
+                legend:{position:'bottom',labels:{font:{family:'Plus Jakarta Sans',size:12,weight:'600'},padding:16,usePointStyle:true,pointStyleWidth:10}},
+                tooltip:{backgroundColor:'#333',cornerRadius:8,padding:10,bodyFont:{family:'Plus Jakarta Sans'},callbacks:{label:c=>c.label+': '+fmt(c.parsed)+' ('+((c.parsed/pd.total)*100).toFixed(1)+'%)'}}
+            }
+        },
+        plugins:[{
+            id:'ct',beforeDraw(chart){
+                const{ctx,chartArea:{width:w,height:h,top:t,left:l}}=chart;
+                ctx.save();const cx=l+w/2,cy=t+h/2-10;
+                ctx.font='800 24px Plus Jakarta Sans';ctx.fillStyle='#1B5E20';ctx.textAlign='center';ctx.textBaseline='middle';
+                ctx.fillText(fmt(pd.total),cx,cy);
+                ctx.font='500 11px Plus Jakarta Sans';ctx.fillStyle='#6B7280';ctx.fillText('Total Jiwa',cx,cy+18);
+                ctx.restore();
+            }
+        }]
+    });
+}
+
+/* =============================================================
+   FORM
+============================================================= */
+function kirimApp(e){
+    e.preventDefault();let ok=true;
+    document.querySelectorAll('.inp').forEach(i=>i.classList.remove('err'));
+    document.querySelectorAll('.err-msg').forEach(p=>p.style.display='none');
+
+    const ck=(fid,eid,cond)=>{if(!cond){document.getElementById(fid).classList.add('err');document.getElementById(eid).style.display='block';ok=false}};
+
+    ck('fA-layanan','eA-layanan',document.getElementById('fA-layanan').value!=='');
+    ck('fA-nik','eA-nik',/^\d{16}$/.test(document.getElementById('fA-nik').value));
+    ck('fA-hp','eA-hp',/^0\d{8,13}$/.test(document.getElementById('fA-hp').value));
+    ck('fA-nama','eA-nama',document.getElementById('fA-nama').value.trim().length>=3);
+    ck('fA-alamat','eA-alamat',document.getElementById('fA-alamat').value.trim().length>=10);
+
+    if(!ok){toast('Lengkapi semua field wajib','err');return false}
+
+    const tiket='BTS-'+new Date().getFullYear()+'-'+String(Math.floor(Math.random()*900)+100);
+    toast('Berhasil! Tiket: '+tiket,'ok');
+    e.target.reset();return false;
+}
+
+// Format input
+document.getElementById('fA-nik').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,16)});
+document.getElementById('fA-hp').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,14)});
+
+/* =============================================================
+   CEK STATUS
+============================================================= */
+function cekStatusApp(){
+    const inp=document.getElementById('inpTiketApp').value.trim().toUpperCase();
+    const box=document.getElementById('statusResultApp');
+    if(!inp){toast('Masukkan nomor tiket','err');return}
+
+    const f=C.tracking.find(d=>d.id===inp);
+    if(f){
+        const bc=f.status==='Selesai'?'b-ok':f.status==='Diproses'?'b-pros':'b-wait';
+        box.innerHTML=`
+            <div style="background:#F9FAFB;border-radius:12px;padding:16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                    <p style="font-weight:700;color:#1B5E20">Detail Pengajuan</p>
+                    <span style="padding:4px 12px;border-radius:10px;font-size:.72rem;font-weight:600" class="${bc}">${f.status}</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;font-size:.85rem">
+                    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F3F4F6"><span style="color:#6B7280">Tiket</span><span style="font-weight:600">${f.id}</span></div>
+                    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F3F4F6"><span style="color:#6B7280">Nama</span><span style="font-weight:600">${f.nama}</span></div>
+                    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F3F4F6"><span style="color:#6B7280">Layanan</span><span style="font-weight:600">${f.layanan}</span></div>
+                    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F3F4F6"><span style="color:#6B7280">Tanggal</span><span style="font-weight:600">${f.tgl}</span></div>
+                    <div style="padding-top:8px"><span style="color:#6B7280;font-size:.8rem">Catatan:</span><p style="background:#fff;padding:10px;border-radius:8px;margin-top:4px;font-size:.85rem;color:#374151">${f.cat}</p></div>
+                </div>
+            </div>`;
+    }else{
+        box.innerHTML=`<div style="text-align:center;padding:20px"><i class="fas fa-exclamation-circle" style="color:#F87171;font-size:1.5rem;margin-bottom:8px"></i><p style="font-weight:600;color:#B91C1C">Tiket tidak ditemukan</p></div>`;
+    }
+    box.style.display='block';
+}
+
+document.getElementById('inpTiketApp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cekStatusApp()}});
+
+/* =============================================================
+   DOWNLOAD
+============================================================= */
+function dlFile(nama){
+    const txt='DOKUMEN '+C.nama.toUpperCase()+'\n'+'='.repeat(40)+'\n\n'+nama+'\n'+C.alamat+'\n\nDiunduh: '+new Date().toLocaleString('id-ID');
+    const b=new Blob([txt],{type:'text/plain'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);
+    a.download=nama.replace(/\s+/g,'_')+'.txt';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+    toast('Mengunduh: '+nama,'info');
+}
+
+/* =============================================================
+   PWA MANIFEST (inline)
+============================================================= */
+const manifest={
+    name:C.nama+' — Layanan Publik',
+    short_name:'Kel. Benteng',
+    description:'Portal layanan digital '+C.nama,
+    start_url:'.',
+    display:'standalone',
+    background_color:'#F0F7F0',
+    theme_color:'#1B5E20',
+    orientation:'portrait',
+    icons:[{
+        src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1B5E20"/><text x="96" y="120" text-anchor="middle" font-size="80" fill="white">🏛</text></svg>'),
+        sizes:'192x192',type:'image/svg+xml',purpose:'any maskable'
+    }]
+};
+const mBlob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+const mURL=URL.createObjectURL(mBlob);
+const mLink=document.createElement('link');mLink.rel='manifest';mLink.href=mURL;
+document.head.appendChild(mLink);
+
+/* =============================================================
+   SPLASH & INIT
+============================================================= */
+window.addEventListener('DOMContentLoaded',()=>{
+    buildApp();
+    // Hilangkan splash setelah 1.5 detik
+    setTimeout(()=>{
+        document.getElementById('splash').classList.add('hide');
+        setTimeout(()=>document.getElementById('splash').remove(),600);
+    },1500);
+});
+</script>
+</body>
+</html>
